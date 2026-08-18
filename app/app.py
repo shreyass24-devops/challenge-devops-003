@@ -1,13 +1,20 @@
 from flask import Flask
-from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 import time
 
 app = Flask(__name__)
 
-REQUEST_COUNT = Counter("http_requests_total", "Total HTTP requests", ["endpoint"])
-REQUEST_LATENCY = Counter("http_request_latency_seconds_total", "Total latency seconds", ["endpoint"])
+REQUEST_COUNT = Counter(
+    "http_requests_total",
+    "Total HTTP requests",
+    ["endpoint"]
+)
 
-_leak = []  # never cleared
+REQUEST_LATENCY = Histogram(
+    "http_request_latency_seconds",
+    "HTTP request latency in seconds",
+    ["endpoint"]
+)
 
 @app.route("/health")
 def health():
@@ -17,16 +24,15 @@ def health():
 def fast():
     start = time.time()
     REQUEST_COUNT.labels(endpoint="/fast").inc()
-    REQUEST_LATENCY.labels(endpoint="/fast").inc(time.time() - start)
+    REQUEST_LATENCY.labels(endpoint="/fast").observe(time.time() - start)
     return "fast ok"
 
 @app.route("/slow")
 def slow():
     start = time.time()
-    _leak.append("x" * 1024 * 1024)  # ~1MB retained per call
     time.sleep(2)
     REQUEST_COUNT.labels(endpoint="/slow").inc()
-    REQUEST_LATENCY.labels(endpoint="/slow").inc(time.time() - start)
+    REQUEST_LATENCY.labels(endpoint="/slow").observe(time.time() - start)
     return "slow ok"
 
 @app.route("/metrics")

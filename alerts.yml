@@ -1,0 +1,11 @@
+groups:
+  - name: app-performance
+    rules:
+      - alert: AppMemoryIncreasing
+        expr: deriv(process_resident_memory_bytes{job="app"}[10m]) > 1748
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Application memory is continuously increasing"
+          description: "The application's resident memory has been increasing by more than 1 MiB per 10 minutes for at least 5 minutes."
